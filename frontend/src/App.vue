@@ -19,10 +19,24 @@
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
           <h3 class="text-sm font-bold text-slate-400 mb-3">参数控制</h3>
           <label class="text-xs text-slate-500">迭代次数: {{ store.iterations }}</label>
-          <input type="range" min="100" max="5000" step="100" v-model.number="store.iterations" class="w-full mt-1 mb-3 accent-cyan-500" />
-          <button @click="store.runSimulation" :disabled="store.isRunning" class="w-full py-2 bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 rounded text-sm font-bold">
-            {{ store.isRunning ? '运行中...' : '▶ 开始模拟' }}
-          </button>
+          <input type="range" min="100" max="5000" step="100" v-model.number="store.iterations" :disabled="store.isRunning" class="w-full mt-1 mb-3 accent-cyan-500 disabled:opacity-50" />
+          <div v-if="store.isRunning" class="mb-3">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs text-slate-500">运行进度</span>
+              <span class="text-xs font-mono text-cyan-400 font-bold">{{ store.progress }}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-cyan-600 to-cyan-400 transition-all duration-150 ease-out" :style="{ width: store.progress + '%' }"></div>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button v-if="!store.isRunning" @click="store.runSimulation" class="flex-1 py-2 bg-cyan-600 hover:bg-cyan-500 rounded text-sm font-bold transition-colors">
+              ▶ 开始模拟
+            </button>
+            <button v-else @click="store.cancelSimulation" class="flex-1 py-2 bg-red-600 hover:bg-red-500 rounded text-sm font-bold transition-colors animate-pulse">
+              ■ 取消运行
+            </button>
+          </div>
         </div>
         <div v-if="store.result" class="bg-slate-800 rounded-lg p-4 border border-slate-700 text-sm">
           <h3 class="text-sm font-bold text-slate-400 mb-3">模拟结果</h3>
@@ -36,7 +50,13 @@
       </div>
       <div class="lg:w-3/4 space-y-4">
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
-          <h3 class="text-sm font-bold text-slate-400 mb-3">收敛过程</h3>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-400">收敛过程</h3>
+            <span v-if="store.isRunning" class="text-xs text-cyan-400 flex items-center gap-1">
+              <span class="w-2 h-2 bg-cyan-400 rounded-full animate-ping"></span>
+              实时更新中
+            </span>
+          </div>
           <div ref="convergenceRef" class="w-full rounded" style="height:240px;background:#0f172a;"></div>
         </div>
         <div class="bg-slate-800 rounded-lg p-4 border border-slate-700">
@@ -116,5 +136,5 @@ function runTest() {
 }
 
 onMounted(() => { initCharts(); store.runSimulation() })
-watch(() => store.result, () => updateCharts(), { deep: true })
+watch(() => [store.result, store.convergenceData, store.histogramData], () => updateCharts(), { deep: true })
 </script>
